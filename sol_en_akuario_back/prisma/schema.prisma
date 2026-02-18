@@ -1,0 +1,68 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Ingredient {
+  id        String  @id @default(uuid()) @db.Uuid
+  name      String
+  unit      String
+  stock     Decimal @db.Decimal
+  min       Decimal? @db.Decimal
+  cost      Decimal @db.Decimal
+  category  String?
+  // relations
+  recipeIngredients RecipeIngredient[]
+}
+
+model Product {
+  id        String  @id @default(uuid()) @db.Uuid
+  name      String
+  price     Decimal @db.Decimal
+  // 1 receta por producto (si lo deseas opcional; pon ? si no todas tienen receta)
+  recipe    Recipe?
+  saleItems SaleItem[]
+}
+
+model Recipe {
+  id          String  @id @default(uuid()) @db.Uuid
+  name        String
+  productId   String @unique @db.Uuid
+  yieldUnits  Decimal @db.Decimal
+  steps       String?
+  // relations
+  product     Product         @relation(fields: [productId], references: [id])
+  ingredients RecipeIngredient[]
+}
+
+model RecipeIngredient {
+  id           String     @id @default(uuid()) @db.Uuid
+  recipeId     String     @db.Uuid
+  ingredientId String     @db.Uuid
+  qty          Decimal     @db.Decimal
+  // relations
+  recipe       Recipe      @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  ingredient   Ingredient  @relation(fields: [ingredientId], references: [id])
+}
+
+model Sale {
+  id           String     @id @default(uuid()) @db.Uuid
+  date         DateTime
+  totalAmount  Decimal     @db.Decimal
+  items        SaleItem[]
+}
+
+model SaleItem {
+  SaleItemId String      @id @default(uuid()) @db.Uuid 
+  saleId     String      @db.Uuid
+  productId  String      @db.Uuid
+  quantity   Int
+  price      Decimal @db.Decimal
+  // relations
+  sale       Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  product    Product @relation(fields: [productId], references: [id])
+}
